@@ -1352,7 +1352,7 @@
 
   let authMode = "login";
 
-  function setAuthMode(mode) {
+  function setAuthMode(mode, preserveError = false) {
     authMode = mode === "register" ? "register" : "login";
     const isRegister = authMode === "register";
     authTabLogin.classList.toggle("active", !isRegister);
@@ -1363,7 +1363,9 @@
     authPasswordConfirmInput.required = isRegister;
     authPasswordInput.autocomplete = isRegister ? "new-password" : "current-password";
     authSubmitBtn.textContent = isRegister ? "Create Account" : "Sign In";
-    showAuthError("");
+    if (!preserveError) {
+      showAuthError("");
+    }
   }
 
   function showAuthError(message) {
@@ -1478,7 +1480,7 @@
       showAuthError(err.message || "Could not authenticate.");
     } finally {
       authSubmitBtn.disabled = false;
-      setAuthMode(authMode);
+      setAuthMode(authMode, true);
     }
   });
 
@@ -1507,7 +1509,9 @@
       hideAuthOverlay();
     } catch (err) {
       console.warn("Initial session check failed:", err);
-      clearAuthSession();
+      if (authToken) {
+        clearAuthSession();
+      }
     }
   }
 
