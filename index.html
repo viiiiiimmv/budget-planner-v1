@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rohit Dhiman — Salary &amp; Budget Expense Dashboard (INR)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation / Command Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">₹</div>
+        <div>
+          <h1>Salary &amp; Budget Dashboard</h1>
+          <p class="subtitle">Monthly take-home, category budgets &amp; expense control</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="month-switcher" role="group" aria-label="Select month">
+          <button type="button" id="prevMonthBtn" class="icon-btn" title="Previous month" aria-label="Previous month">&#8249;</button>
+          <input type="month" id="monthPicker" aria-label="Active month" />
+          <button type="button" id="nextMonthBtn" class="icon-btn" title="Next month" aria-label="Next month">&#8250;</button>
+        </div>
+
+        <button type="button" id="copyPrevMonthBtn" class="btn btn-ghost" title="Copy salary structure & category limits from previous month">
+          Copy Prev Setup
+        </button>
+
+        <div class="action-group">
+          <button type="button" id="addIncomeBtn" class="btn btn-secondary">+ Income / Deduction</button>
+          <button type="button" id="addExpenseBtn" class="btn btn-primary">+ Log Expense</button>
+        </div>
+
+        <div class="menu-group">
+          <button type="button" id="exportCsvBtn" class="btn btn-ghost" title="Export this month's expenses to CSV">Export CSV</button>
+          <button type="button" id="exportJsonBtn" class="btn btn-ghost" title="Download full JSON backup">Backup JSON</button>
+          <label class="btn btn-ghost file-btn" title="Restore from JSON backup">
+            Restore
+            <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+          </label>
+          <button type="button" id="resetTemplateBtn" class="btn btn-ghost" title="Reset to your clean salary structure">Reset Salary</button>
+          <button type="button" id="themeToggleBtn" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle theme">&#9788;</button>
+          <span id="syncStatusBadge" class="sync-pill" title="Cloud sync status">Local</span>
+          <span id="authUserBadge" class="user-pill hidden"></span>
+          <button type="button" id="logoutBtn" class="btn btn-ghost hidden" title="Sign out">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard-main">
+      <!-- Employee Summary Strip -->
+      <section class="employee-strip" aria-label="Employee summary">
+        <div class="emp-main">
+          <span class="emp-avatar" aria-hidden="true">RD</span>
+          <div>
+            <div class="emp-name-row">
+              <strong id="empName">Rohit Dhiman</strong>
+              <span class="badge badge-blue" id="empDesignation">Senior Engineer</span>
+            </div>
+            <div class="emp-meta-row" id="empMetaRow">
+              DOJ: 10/07/2024 &bull; Paid Days: 30 &bull; LOP Days: 0
+            </div>
+          </div>
+        </div>
+        <div class="emp-actions">
+          <span class="emp-pay-pill" id="empPayPeriodPill">Pay Period: December 2026</span>
+          <button type="button" id="editProfileBtn" class="btn btn-sm btn-ghost">Edit Profile / Days</button>
+        </div>
+      </section>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Monthly financial summary">
+        <article class="kpi-card">
+          <div class="kpi-label">Gross Monthly Earnings</div>
+          <div class="kpi-value" id="kpiGrossIncome">₹0</div>
+          <div class="kpi-meta" id="kpiGrossMeta">Base + allowances + extra</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Total Deductions</div>
+          <div class="kpi-value text-amber" id="kpiDeductions">₹0</div>
+          <div class="kpi-meta" id="kpiDeductionRate">0% of gross income</div>
+        </article>
+
+        <article class="kpi-card kpi-highlight">
+          <div class="kpi-label">Total Net Pay</div>
+          <div class="kpi-value text-emerald" id="kpiNetPay">₹0</div>
+          <div class="kpi-meta" id="kpiNetMeta">Available to budget &amp; save</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Total Spent &amp; Invested</div>
+          <div class="kpi-value" id="kpiTotalSpent">₹0</div>
+          <div class="kpi-meta" id="kpiBudgetUsed">0% of monthly budget</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Unallocated / Remaining</div>
+          <div class="kpi-value" id="kpiRemaining">₹0</div>
+          <div class="kpi-meta" id="kpiSavingsRate">Savings rate: 0%</div>
+        </article>
+      </section>
+
+      <!-- Salary & Income Breakdown + Cashflow Charts -->
+      <section class="grid-2-col">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Salary Structure &amp; Deductions</h2>
+              <p class="panel-sub">Earnings, allowances, EPF &amp; LWF deductions with YTD figures</p>
+            </div>
+            <button type="button" id="quickAddSalaryItemBtn" class="btn btn-sm btn-secondary">+ Add Component</button>
+          </div>
+
+          <div class="salary-columns">
+            <div class="salary-subpanel">
+              <div class="subpanel-head">
+                <span class="badge badge-green">Earnings</span>
+                <strong id="totalEarningsLabel">₹0</strong>
+              </div>
+              <ul id="earningsList" class="line-item-list"></ul>
+            </div>
+
+            <div class="salary-subpanel">
+              <div class="subpanel-head">
+                <span class="badge badge-amber">Deductions</span>
+                <strong id="totalDeductionsLabel">₹0</strong>
+              </div>
+              <ul id="deductionsList" class="line-item-list"></ul>
+            </div>
+          </div>
+
+          <div class="salary-waterfall">
+            <div class="waterfall-header">
+              <span>Take-Home Allocation Flow</span>
+              <span id="waterfallSummaryText" class="muted">0% allocated</span>
+            </div>
+            <div class="stacked-bar" id="salaryFlowBar" aria-label="Salary flow breakdown"></div>
+            <div class="flow-legend" id="salaryFlowLegend"></div>
+          </div>
+        </article>
+
+        <!-- Charts Panel -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Spending &amp; Budget Allocation</h2>
+              <p class="panel-sub">Track category share, 6-month trend &amp; 50/30/20 rule</p>
+            </div>
+            <div class="tab-pills" role="tablist" aria-label="Chart views">
+              <button type="button" class="tab-pill active" data-chart="breakdown" role="tab" aria-selected="true">Category Split</button>
+              <button type="button" class="tab-pill" data-chart="trend" role="tab" aria-selected="false">6-Month Trend</button>
+              <button type="button" class="tab-pill" data-chart="rule" role="tab" aria-selected="false">50 / 30 / 20</button>
+            </div>
+          </div>
+
+          <div id="chartViewport" class="chart-viewport"></div>
+        </article>
+      </section>
+
+      <!-- Category Budgets & Expense Ledger -->
+      <section class="grid-budget-ledger">
+        <!-- Category Budgets -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Category Budgets</h2>
+              <p class="panel-sub">Set your monthly category limits &mdash; click &#9998; to adjust limits</p>
+            </div>
+            <button type="button" id="addCategoryBtn" class="btn btn-sm btn-secondary">+ Category</button>
+          </div>
+
+          <div class="budget-totals-bar">
+            <span>Planned Budget: <strong id="totalPlannedBudget">₹0</strong></span>
+            <span>Actual Spent: <strong id="totalActualSpent">₹0</strong></span>
+          </div>
+
+          <div id="categoryBudgetList" class="category-budget-list"></div>
+        </article>
+
+        <!-- Expense Ledger -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Expense &amp; Transaction Ledger</h2>
+              <p class="panel-sub">Log your daily expenses, bills, EMIs, or SIPs</p>
+            </div>
+            <button type="button" id="clearMonthExpensesBtn" class="btn btn-sm btn-ghost text-danger">Clear Month</button>
+          </div>
+
+          <!-- Inline Quick Add Bar -->
+          <form id="quickExpenseForm" class="quick-expense-form">
+            <input type="date" id="qeDate" required aria-label="Expense date" />
+            <input type="text" id="qeDesc" placeholder="Description (e.g., Rent, Groceries, SIP)" required maxlength="80" aria-label="Description" />
+            <select id="qeCategory" required aria-label="Category"></select>
+            <select id="qeMode" aria-label="Payment mode">
+              <option value="UPI">UPI</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="NetBanking">NetBanking</option>
+              <option value="Auto-Debit">Auto-Debit</option>
+              <option value="Cash">Cash</option>
+            </select>
+            <input type="number" id="qeAmount" placeholder="Amount (₹)" min="1" step="0.01" required aria-label="Amount in INR" />
+            <button type="submit" class="btn btn-primary">Add</button>
+          </form>
+
+          <!-- Filters -->
+          <div class="ledger-filters">
+            <input type="search" id="searchExpenseInput" placeholder="Search description..." aria-label="Search expenses" />
+            <select id="filterCategorySelect" aria-label="Filter by category">
+              <option value="ALL">All Categories</option>
+            </select>
+            <select id="filterModeSelect" aria-label="Filter by payment mode">
+              <option value="ALL">All Modes</option>
+              <option value="UPI">UPI</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="NetBanking">NetBanking</option>
+              <option value="Auto-Debit">Auto-Debit</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="expense-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Mode</th>
+                  <th class="num-col">Amount</th>
+                  <th class="act-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody"></tbody>
+            </table>
+            <div id="emptyExpensesState" class="empty-state hidden">
+              No expenses logged for this month yet. Add your first expense above!
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Dialog -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal Title</h3>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="modalForm" class="modal-body"></form>
+    </div>
+  </div>
+
+  <!-- Auth Overlay (Login / Register) -->
+  <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">₹</div>
+        <div>
+          <h2 id="authTitle">Salary &amp; Budget Dashboard</h2>
+          <p class="subtitle">Sign in to sync your budget with MongoDB</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="authTabLogin" class="auth-tab active" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" id="authTabRegister" class="auth-tab" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <div class="auth-field">
+          <label for="authUsername">Username</label>
+          <input
+            type="text"
+            id="authUsername"
+            name="username"
+            placeholder="e.g. rohit_dhiman"
+            autocomplete="username"
+            minlength="3"
+            maxlength="32"
+            required
+          />
+        </div>
+
+        <div class="auth-field">
+          <label for="authPassword">Password</label>
+          <input
+            type="password"
+            id="authPassword"
+            name="password"
+            placeholder="Minimum 6 characters"
+            autocomplete="current-password"
+            minlength="6"
+            required
+          />
+        </div>
+
+        <div id="authConfirmWrap" class="auth-field hidden">
+          <label for="authPasswordConfirm">Confirm Password</label>
+          <input
+            type="password"
+            id="authPasswordConfirm"
+            name="passwordConfirm"
+            placeholder="Re-enter password"
+            autocomplete="new-password"
+          />
+        </div>
+
+        <div id="authError" class="auth-error hidden" role="alert"></div>
+
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary auth-submit">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
